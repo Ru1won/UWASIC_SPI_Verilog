@@ -34,7 +34,7 @@ endif
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
 # Include the testbench sources:
-TOPLEVEL = tt_um_UWASIC_onboarding_Ruwan_Kadam
+TOPLEVEL = tb
 
 # MODULE is the basename of the Python test file
 MODULE = test

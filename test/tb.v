@@ -35,6 +35,8 @@ end
   wire VGND = 1'b0;
 `endif
 
+  wire pwm_out = uo_out[0]; //wire added for testing purposes to observe uo_out[0] on a dedicated output pin
+
   // Replace tt_um_example with your module name:
   tt_um_UWASIC_onboarding_Ruwan_Kadam user_project (
 
