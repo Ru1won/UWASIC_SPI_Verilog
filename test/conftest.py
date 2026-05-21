@@ -11,13 +11,14 @@ TEST_DIR = os.path.dirname(__file__)
 def sim_args():
     return dict(
         simulator="icarus",                          # SIM = icarus
-        toplevel="tt_um_UWASIC_onboarding_Ruwan_Kadam",  # TOPLEVEL = tb (pointing directly at DUT)
+        toplevel="tb",  # TOPLEVEL = tb (pointing directly at DUT)
         toplevel_lang="verilog",                     # TOPLEVEL_LANG = verilog
         module="test",                               # MODULE = test
         verilog_sources=[                            # VERILOG_SOURCES
             os.path.join(SRC_DIR, "project.v"),
             os.path.join(SRC_DIR, "pwm_peripheral.v"),
             os.path.join(SRC_DIR, "SPIperipheral.v"),
+            os.path.join(TEST_DIR, "tb.v"),
         ],
         compile_args=[f"-I{SRC_DIR}"],              # COMPILE_ARGS += -I$(SRC_DIR)
         sim_build="sim_build/rtl",                   # SIM_BUILD = sim_build/rtl
