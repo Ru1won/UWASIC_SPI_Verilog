@@ -21,9 +21,9 @@ initial begin
     $dumpfile("tb.vcd");
     $dumpvars(0, tt_um_UWASIC_onboarding_Ruwan_Kadam);
 end
+wire pwm_out = uo_out[0]; //wire added for testing purposes to observe uo_out[0] on a dedicated output pin
 `endif
 
-  wire pwm_out = uo_out[0]; //wire added for testing purposes to observe uo_out[0] on a dedicated output pin
   assign uio_oe = 8'hFF; // Set all IOs to output
 
   reg [7:0] en_reg_out_7_0;
