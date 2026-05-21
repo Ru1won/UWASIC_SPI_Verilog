@@ -11,8 +11,6 @@ reg COPI_sync1, COPI_sync2;
 reg nCS_sync1, nCS_sync2, nCS_prev3;
 reg SCLK_sync1, SCLK_sync2, SCLK_prev3;
 reg [15:0]bitstore;
-reg transaction_ready;
-reg transaction_processed;
 reg [4:0] i;
 
 // Process SPI protocol in the clk domain
