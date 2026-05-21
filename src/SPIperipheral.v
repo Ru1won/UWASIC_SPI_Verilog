@@ -13,11 +13,14 @@ reg SCLK_sync1, SCLK_sync2, SCLK_prev3;
 reg [15:0]bitstore;
 reg transaction_ready;
 reg transaction_processed;
-reg c_ntinue;
 reg [4:0] i;
 
+// Process SPI protocol in the clk domain
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
+        i <= 0;
+        bitstore <= 16'b0;
+        transaction_ready <= 1'b0;
         nCS_sync1 <= 1'b1; 
         nCS_sync2 <= 1'b1;
         nCS_prev3 <= 1'b1;
@@ -26,7 +29,8 @@ always @(posedge clk or negedge rst_n) begin
         SCLK_prev3 <= 1'b0;
         COPI_sync1 <= 1'b0;
         COPI_sync2 <= 1'b0;
-    end else begin
+    end
+    else begin
         nCS_sync1  <= nCS;
         nCS_sync2  <= nCS_sync1;
         nCS_prev3  <= nCS_sync2;
@@ -35,31 +39,21 @@ always @(posedge clk or negedge rst_n) begin
         SCLK_prev3 <= SCLK_sync2;
         COPI_sync1 <= COPI;
         COPI_sync2 <= COPI_sync1;
-    end
-end
-
-// Process SPI protocol in the clk domain
-always @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-        //What if rst_n is hit and resets the COPI_sync registers to zero while data is still being pushed into them?
-        //The registers would then be half-filled, which would result in an incorrect address and/or message.
-        //Hence, the c_ntinue protocol ensures registers are not filled in after a reset is hit.
-        c_ntinue <= 1'b1;
-        i <= 0;
-        bitstore <= 16'b0;
-        transaction_ready <= 1'b0;
-    end
-    else if ((nCS_sync2 == 1'b0)&&(c_ntinue == 1'b1)) begin //ensure nCS is low
-        if ((SCLK_sync2 && !SCLK_prev3)&( i < 16)) begin
-            bitstore[15-i] <= COPI_sync2; //bitstore [15-i] will never go out of bounds since i < 16.
-            i <= i + 1;
-        end
-    end
-    else begin
         // When nCS goes high (transaction ends), validate the complete transaction
-        if (nCS_sync2 && !nCS_prev3) begin
+        if (nCS_sync2 == 1'b0) begin //ensure nCS is low
+            if ((SCLK_sync2 && !SCLK_prev3) && (i < 16)) begin
+            bitstore <= {bitstore[14:0], COPI_sync2}; // since i < 16.
+            i <= i + 1;
+            end
+        end
+        else if (nCS_sync2 && !nCS_prev3) begin
+            if (i == 16) begin
             transaction_ready <= 1'b1;
-            c_ntinue <= 1'b1;
+            end
+            else begin
+            bitstore <= 16'b0;
+            i <= 0;
+            end
         end
         else if (transaction_processed) begin
             transaction_ready <= 1'b0;
