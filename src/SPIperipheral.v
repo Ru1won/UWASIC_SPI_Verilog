@@ -20,7 +20,8 @@ always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         i <= 0;
         bitstore <= 16'b0;
-        transaction_ready <= 1'b0;
+        bitsend <= 16'b0;
+        transaction_validated <= 1'b0;
         nCS_sync1 <= 1'b1; 
         nCS_sync2 <= 1'b1;
         nCS_prev3 <= 1'b1;
@@ -48,40 +49,20 @@ always @(posedge clk or negedge rst_n) begin
         end
         else if (nCS_sync2 && !nCS_prev3) begin
             if (i == 16) begin
-            transaction_ready <= 1'b1;
+            bitsend[15:0] <= bitstore[15:0]; // Update bitsend with the complete transaction data
+            transaction_validated <= 1'b1; // Validation allows the values in bitsend to be read by top module.
             end
             else begin
             bitstore <= 16'b0;
             i <= 0;
             end
         end
-        else if (transaction_processed) begin
-            transaction_ready <= 1'b0;
+        else if (transaction_validated) begin
+            transaction_validated <= 1'b0;
             bitstore[15:0] <= 16'b0;
             i <= 0;
         end
     end
 end
-
-// Update registers only after the complete transaction has finished and been validated
-always @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-        transaction_processed <= 1'b0;
-        transaction_validated <= 1'b0;
-        bitsend <= 16'b0;
-    end else if (transaction_ready && !transaction_processed) begin
-        // Transaction is ready and not yet processed
-        bitsend[15:0] <= bitstore[15:0];
-        transaction_validated <= 1'b1; // Validation allows the values in bitsend to be read by top module.
-        transaction_processed <= 1'b1;
-    end else begin
-        transaction_validated <= 1'b0;
-        if (!transaction_ready && transaction_processed) begin
-        // Reset processed flag when ready flag is cleared
-        transaction_processed <= 1'b0;
-    end
-    end
-end
-
 
 endmodule
