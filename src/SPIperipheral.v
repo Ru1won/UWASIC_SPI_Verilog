@@ -1,7 +1,7 @@
 module SPIperipheral (
     input SCLK, nCS, COPI,
     input clk, rst_n,
-    output reg [15:0]bitsend,//process output in top module
+    output reg [15:0]bitstore,//process output in top module
     output reg transaction_validated
 );
 
@@ -10,7 +10,6 @@ module SPIperipheral (
 reg COPI_sync1, COPI_sync2;
 reg nCS_sync1, nCS_sync2, nCS_prev3;
 reg SCLK_sync1, SCLK_sync2, SCLK_prev3;
-reg [15:0]bitstore;
 reg [4:0] i;
 
 // Process SPI protocol in the clk domain
@@ -18,7 +17,6 @@ always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         i <= 0;
         bitstore <= 16'b0;
-        bitsend <= 16'b0;
         transaction_validated <= 1'b0;
         nCS_sync1 <= 1'b1; 
         nCS_sync2 <= 1'b1;
@@ -46,9 +44,8 @@ always @(posedge clk or negedge rst_n) begin
             end
         end
         else if (nCS_sync2 && !nCS_prev3) begin
-            if (i == 16) begin
-            bitsend[15:0] <= bitstore[15:0]; // Update bitsend with the complete transaction data
-            transaction_validated <= 1'b1; // Validation allows the values in bitsend to be read by top module.
+            if (i == 16) begin // Update bitsend with the complete transaction data
+            transaction_validated <= 1'b1; // Validation allows the values in bitstore to be read by top module.
             end
             else begin
             bitstore <= 16'b0;
@@ -56,7 +53,7 @@ always @(posedge clk or negedge rst_n) begin
             end
         end
         else if (transaction_validated) begin
-            transaction_validated <= 1'b0;
+            transaction_validated <= 1'b0; // Clear the validated flag after one cycle to allow for the next transaction
             bitstore[15:0] <= 16'b0;
             i <= 0;
         end

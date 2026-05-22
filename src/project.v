@@ -27,7 +27,7 @@ module tt_um_UWASIC_onboarding_Ruwan_Kadam (
   wire [15:0] datahold;
   wire transaction_complete;
 
-  SPIperipheral instSPI (.SCLK(ui_in[0]), .nCS(ui_in[2]), .COPI(ui_in[1]), .clk(clk), .rst_n(rst_n), .bitsend(datahold), .transaction_validated(transaction_complete));
+  SPIperipheral instSPI (.SCLK(ui_in[0]), .nCS(ui_in[2]), .COPI(ui_in[1]), .clk(clk), .rst_n(rst_n), .bitstore(datahold), .transaction_validated(transaction_complete));
 
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
