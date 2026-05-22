@@ -92,9 +92,9 @@ Make could be best descrived as a "build driver". The Makefile gathers informati
 
 Pytest is more of a "test driver". Although it is purely a python testing tool, it can be used to drive verilog testbenches through the help of a bridge library like cocotb. Similarly to Make, a configuration file has to be written detailing the project information (in this project I named it `conftest.py`). From there, Pytest can be called to terminal, where it will execute the required terminal commands to run the testbench through IVerilog. While both Make and Pytest will automate the testbench commands, Pytest will also 'look' into the simulation and provide its own test results in the terminal.
 
-When either Make or Pytest are used to drive the simulation, they are provided a simulator in the makefiles/configuration files. For this project Icarus Verilog is used as a simulator. However, there is a caveat here. Icarus Verilog is actually a suite of tools, of which `iverilog` is the compiler. IVerilog reads the high-level Verilog code (the DUT, not the testbench yet), parses the modules, wires, and gates, checks for semantic or syntax errors, and translates it into a low-level target format. The ouput provided by the compiler is put into the `output.vvp` executable.
+When either Make or Pytest are used to drive the simulation, they are provided a simulator in the makefiles/configuration files. For this project Icarus Verilog is used as a simulator. However, there is a caveat here. Icarus Verilog is actually a suite of tools, of which `iverilog` is the compiler. IVerilog reads the high-level Verilog code (the DUT, not the testbench yet), parses the modules, wires, and gates, checks for semantic or syntax errors, and translates it into a low-level target format. The output provided by the compiler is put into the `output.vvp` executable.
 
-Next, Pytest/Make will launch the `vvp` simulation engine. Here, the simulation engine is made to load cocotb's VPI (Verilog Procedural Interface) shared object library, which converts the Python testbench into code that the `vvp` can read. Pytest, specifically, connects via Memory Interfaces: It wraps around IVerilog to build the code, then creates a real-time, interactive data pipeline directly into `vvp`. This pipeline allows Pytest to show test success/failure and detailed error messages in the terminal. The `vvp` simulator uses `output.vvp` and the testbench to assert wether or not the DUT is passing or failing, and produces a `dump.vcd` file for the waveform viewer to process, pass/fail messages, and a `results.xml` file.
+Next, Pytest/Make will launch the 'vvp' simulation engine. Here, the simulation engine is made to load cocotb's VPI (Verilog Procedural Interface) shared object library, which converts the Python testbench into code that the vvp can read. Pytest, specifically, connects via Memory Interfaces: It wraps around IVerilog to build the code, then creates a real-time, interactive data pipeline directly into vvp. This pipeline allows Pytest to show test success/failure and detailed error messages in the terminal. The vvp simulator uses `output.vvp` and the testbench to assert wether or not the DUT is passing or failing, and produces a `dump.vcd` file for the waveform viewer to process, pass/fail messages, and a `results.xml` file.
 
 Finally, a waveform viever such as GTKwave can be used to interact with the `dump.vcd` file and observe the output waveforms of the testbench.
 
@@ -102,6 +102,36 @@ To summarize, the flow order for my tests is:
 
 ```
 DUT verilog files + testbench test.py → conftest.py → pytest & cocotb → iverilog (including compilation and vvp simulation) → dump.vcd → GTKWave → View Waveforms
-                                                                                                                           → results.xml → Pytest pass/fail/error messages
-                                                                                                                           → exit messages → unread by Pytest
+                                                                                                                            → results.xml → Pytest pass/fail/error messages
+                                                                                                                            → exit messages → unread by Pytest
 ```
+
+## May/22/2026
+
+Finished up the SPI peripheral project. All tests are passing!
+
+While cleaning up the code between ver3 and ver4, I learned about the shift register.
+Here's a snippet of the ver3 code, where the COPI value is assigned to be held in a register:
+
+```
+if ((SCLK_sync2 && !SCLK_prev3)&( i < 16)) begin
+    bitstore[15-i] <= COPI_sync2; //bitstore [15-i] will never go out of bounds since i < 16.
+    i <= i + 1;
+end
+```
+
+Here, the sythesizer has to manually create a multiplexer based on the counter `i` to decide which part of the register `COPI_sync2` is being assigned to. Although a counter gets the job done, it is poor practice and will cost additional cells on the chip to implement. Instead, a standard solution to store serial inputs is a shift register.
+
+```
+if ((SCLK_sync2 && !SCLK_prev3) && (i < 16)) begin
+    bitstore <= {bitstore[14:0], COPI_sync2};
+    i <= i + 1;
+end
+```
+
+This code represents a 16-bit, left-shift, shift register, where every movement the upper `bitstore[15]` bit is lost. It can be imagined as a chain of registers, each containing one bit. Every time a new value is added, the lower 15 bits contained in `bitstore` are all shifted one space to the left and the 15th bit is lost. The new bit provided by `COPI_sync2` is stored as `bitstore[0]`, which is represented in code by the concatenation `{bitstore[14:0], COPI_sync2}`.
+
+---
+
+
+
