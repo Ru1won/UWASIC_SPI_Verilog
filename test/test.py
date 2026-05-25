@@ -134,19 +134,19 @@ async def test_spi(dut):
 
     dut._log.info("Write transaction, address 0x04, data 0xCF")
     ui_in_val = await send_spi_transaction(dut, 1, 0x04, 0xCF)  # Write transaction
-    await ClockCycles(dut.clk, 30000)
+    await ClockCycles(dut.clk, 10000)
 
     dut._log.info("Write transaction, address 0x04, data 0xFF")
     ui_in_val = await send_spi_transaction(dut, 1, 0x04, 0xFF)  # Write transaction
-    await ClockCycles(dut.clk, 30000)
+    await ClockCycles(dut.clk, 10000)
 
     dut._log.info("Write transaction, address 0x04, data 0x00")
     ui_in_val = await send_spi_transaction(dut, 1, 0x04, 0x00)  # Write transaction
-    await ClockCycles(dut.clk, 30000)
+    await ClockCycles(dut.clk, 10000)
 
     dut._log.info("Write transaction, address 0x04, data 0x01")
     ui_in_val = await send_spi_transaction(dut, 1, 0x04, 0x01)  # Write transaction
-    await ClockCycles(dut.clk, 30000)
+    await ClockCycles(dut.clk, 10000)
 
     dut._log.info("SPI test completed successfully")
 
@@ -168,19 +168,21 @@ async def test_pwm_freq(dut):
     await send_spi_transaction(dut, 1, 0x02, 0xFF)  # enable PWM modulation on all uo_out[7:0] bits
 
     await send_spi_transaction(dut, 1, 0x04, 0x80) #duty cycle at 50%, which reduces errors in edge detection
+    
+    for counter in range(1,1501):
+        await RisingEdge(dut.pwm_out) #since all 8 bits of uo_out share the same pwm signal, we can sample any one of them to get the frequency. In this case, pwm_out samples uo_out[0].
+        t_rising_edge1 = cocotb.utils.get_sim_time(unit="ns")
 
-    await RisingEdge(dut.pwm_out) #since all 8 bits of uo_out share the same pwm signal, we can sample any one of them to get the frequency. In this case, pwm_out samples uo_out[0].
-    t_rising_edge1 = cocotb.utils.get_sim_time(unit="ns")
+        await RisingEdge(dut.pwm_out)
+        t_rising_edge2 = cocotb.utils.get_sim_time(unit="ns")
 
-    await RisingEdge(dut.pwm_out)
-    t_rising_edge2 = cocotb.utils.get_sim_time(unit="ns")
+        period = t_rising_edge2 - t_rising_edge1
+        freq = 1e9/period
 
-    period = t_rising_edge2 - t_rising_edge1
-    freq = 1e9/period
+        assert (2970 < freq < 3030), f"Got frequency {freq} Hz"
 
-    assert (2970 < freq < 3030), f"Got frequency {freq} Hz"
+        await ClockCycles(dut.clk, 10)
 
-    await ClockCycles(dut.clk, 1000)
     dut._log.info("PWM Frequency test completed successfully")
 
 
@@ -201,24 +203,28 @@ async def test_pwm_duty(dut):
 
     await send_spi_transaction(dut, 1, 0x02, 0xFF)  # enable PWM modulation on all uo_out[7:0] bits
 
-    dut._log.info("PWM Duty Cycle 50% test begins")
     await send_spi_transaction(dut, 1, 0x04, 0x80) #duty cycle at 50%
+
+    dut._log.info("PWM Duty Cycle 50% test begins")
+    for counter in range(1,1501):
     
-    await RisingEdge(dut.pwm_out)
-    t_rising1 = cocotb.utils.get_sim_time(unit="ns")
+        await RisingEdge(dut.pwm_out)
+        t_rising1 = cocotb.utils.get_sim_time(unit="ns")
 
-    await FallingEdge(dut.pwm_out)
-    t_falling1 = cocotb.utils.get_sim_time(unit="ns")
+        await FallingEdge(dut.pwm_out)
+        t_falling1 = cocotb.utils.get_sim_time(unit="ns")
 
-    await RisingEdge(dut.pwm_out)
-    t_rising2 = cocotb.utils.get_sim_time(unit="ns")
+        await RisingEdge(dut.pwm_out)
+        t_rising2 = cocotb.utils.get_sim_time(unit="ns")
 
-    period = t_rising2 - t_rising1
-    hightime = t_falling1 - t_rising1
+        period = t_rising2 - t_rising1
+        hightime = t_falling1 - t_rising1
 
-    dutypercent = (hightime/period) * 100
+        dutypercent = (hightime/period) * 100
 
-    assert (49 < dutypercent < 51), f"50% test resulted in duty cycle = {dutypercent} %"
+        assert (49 < dutypercent < 51), f"50% test resulted in duty cycle = {dutypercent} %"
+
+        await ClockCycles(dut.clk, 10)
 
     # 0% duty cycle test
     dut._log.info("PWM Duty Cycle 0% test begins")
