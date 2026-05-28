@@ -110,8 +110,8 @@ DUT verilog files + testbench test.py → conftest.py → pytest & cocotb → iv
 
 Finished up the SPI peripheral project. All tests are passing!
 
-While cleaning up the code between ver3 and ver4, I learned about the shift register.
-Here's a snippet of the ver3 code, where the COPI value is assigned to be held in a register:
+While cleaning up the code between Ver3 and Ver4, I learned about the shift register.
+Here's a snippet of the Ver3 code, where the COPI value is assigned to be held in a register:
 
 ```
 if ((SCLK_sync2 && !SCLK_prev3)&( i < 16)) begin
@@ -133,5 +133,45 @@ This code represents a 16-bit, left-shift, shift register, where every movement 
 
 ---
 
+## May/26/2026
 
+What if I have to create multiple instances of the same module? Tedious, but with a `generate` statement verilog makes it easy.
+
+A generate statement is code that runs at compile time to create many instances of the modules listed within it. It is code that tells the simulater to "stamp out n instances of this hardware". For example:
+
+```verilog
+input [2:0] a, b;
+output [2:0] out;
+
+genvar i;
+generate
+    for (i = 0; i < 3; i = i + 1) begin : three_make
+        half_adder addr (.a(a[i]), .b(b[i]), .out(out[i]));
+    end
+endgenerate
+```
+
+Wow! lots of new stuff. Lets keep it simple and explain top to bottom.
+
+Suppose I have a top module with two inputs `a[2:0]` and `b[2:0]` and an output `out[2:0]`. My goal is to run each bit of the inputs through a `half_adder` submodule. I could instantiate `half_adder` three times, or I could use a generate statement to do it for me.
+
+An important precursor to a generate statement is the `genvar` declaration. This is a special kind of variable that exists only at compile time, while the generate statement is active. Once the generate statement has run, and the simulater has sythesized the hardware, the genvar is deleted to save space. In our case, the genvar is used to run the for loop within the generate. It counts from 0 to 2, so the code within the for loop is executed three times.
+
+Notice also, that the for loop within the generate has the name `three_make`. Specifically, it is a name for the begin/end pair corresponding to the for loop. It comes in handy later when we want to access wires created by the generate statement during simulation or writing testbenches.
+
+So, putting it all together, the generate-for loop creates three instances of the submodule `half_adder` (and `addr` is the namesake of these three instances). As an example, the first instance of `half_adder` is connected to `a[0]`, `b[0]`, and `out[0]`.
+
+The equivalent code without a generate statement would look something like this:
+```verilog
+input [2:0] a, b;
+output [2:0] out;
+
+half_adder addr_0 (.a(a[0]), .b(b[0]), .out(out[0]));
+half_adder addr_1 (.a(a[1]), .b(b[1]), .out(out[1]));
+half_adder addr_2 (.a(a[2]), .b(b[2]), .out(out[2]));
+```
+
+A common error here would be to use a for loop without the generate statement. Unfortunately, verilog doesn't allow instantiating submodules within a for loop, as regular for loops are procedural and only run inside always or initial blocks. They can only be used to drive wires.
+
+---
 
