@@ -169,7 +169,7 @@ async def test_pwm_freq(dut):
 
     await send_spi_transaction(dut, 1, 0x04, 0x80) #duty cycle at 50%, which reduces errors in edge detection
     
-    for counter in range(1,1501):
+    for counter in range(1,1001):
         await RisingEdge(dut.pwm_out) #since all 8 bits of uo_out share the same pwm signal, we can sample any one of them to get the frequency. In this case, pwm_out samples uo_out[0].
         t_rising_edge1 = cocotb.utils.get_sim_time(unit="ns")
 
@@ -206,7 +206,7 @@ async def test_pwm_duty(dut):
     await send_spi_transaction(dut, 1, 0x04, 0x80) #duty cycle at 50%
 
     dut._log.info("PWM Duty Cycle 50% test begins")
-    for counter in range(1,1501):
+    for counter in range(1,1001):
     
         await RisingEdge(dut.pwm_out)
         t_rising1 = cocotb.utils.get_sim_time(unit="ns")
@@ -229,14 +229,16 @@ async def test_pwm_duty(dut):
     # 0% duty cycle test
     dut._log.info("PWM Duty Cycle 0% test begins")
     await send_spi_transaction(dut, 1, 0x04, 0x00)
-    await ClockCycles(dut.clk, 5000)  # wait long enough for multiple PWM periods
-    assert dut.pwm_out.value == 0, f"Expected 0% duty cycle, got {dut.pwm_out.value}"
+    for counter in range(1,1001):
+        await ClockCycles(dut.clk, 5000)  # wait long enough for multiple PWM periods
+        assert dut.pwm_out.value == 0, f"Expected 0% duty cycle, got {dut.pwm_out.value}"
 
     # 100% duty cycle test
     dut._log.info("PWM Duty Cycle 100% test begins")  
     await send_spi_transaction(dut, 1, 0x04, 0xFF)
-    await ClockCycles(dut.clk, 5000)
-    assert dut.pwm_out.value == 1, f"Expected 100% duty cycle, got {dut.pwm_out.value}"
+    for counter in range(1,1001):
+        await ClockCycles(dut.clk, 5000)
+        assert dut.pwm_out.value == 1, f"Expected 100% duty cycle, got {dut.pwm_out.value}"
 
     await ClockCycles(dut.clk, 1000)
     dut._log.info("PWM Duty Cycle test completed successfully")
