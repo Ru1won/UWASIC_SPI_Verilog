@@ -155,7 +155,7 @@ Wow! lots of new stuff. Lets keep it simple and explain top to bottom.
 
 Suppose I have a top module with two inputs `a[2:0]` and `b[2:0]` and an output `out[2:0]`. My goal is to run each bit of the inputs through a `half_adder` submodule. I could instantiate `half_adder` three times, or I could use a generate statement to do it for me.
 
-An important precursor to a generate statement is the `genvar` declaration. This is a special kind of variable that exists only at compile time, while the generate statement is active. Once the generate statement has run, and the simulater has sythesized the hardware, the genvar is deleted to save space. In our case, the genvar is used to run the for loop within the generate. It counts from 0 to 2, so the code within the for loop is executed three times.
+An important precursor to a generate statement is the `genvar` declaration. This is a special kind of variable that exists only at compile time, while the generate statement is active. Once the generate statement has run, and the synthesizer has sythesized the hardware, the genvar is deleted to save space. In our case, the genvar is used to run the for loop within the generate. It counts from 0 to 2, so the code within the for loop is executed three times.
 
 Notice also, that the for loop within the generate has the name `three_make`. Specifically, it is a name for the begin/end pair corresponding to the for loop. It comes in handy later when we want to access wires created by the generate statement during simulation or writing testbenches.
 
